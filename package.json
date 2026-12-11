@@ -1,0 +1,21 @@
+{
+  "name": "solid-ground",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Solid Ground \u2014 HBAR Regime Lab: correlations, relational algorithms, live feed, paper trading; downloadable customer app",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev:api": "npm run dev -w @solid-ground/api",
+    "dev:web": "npm run dev -w @solid-ground/web",
+    "build": "npm run build -w @solid-ground/shared && npm run build -w @solid-ground/api && npm run build -w @solid-ground/web",
+    "typecheck": "npm run build -w @solid-ground/shared && npm run typecheck -w @solid-ground/api && npm run typecheck -w @solid-ground/web",
+    "test": "npm run test -w @solid-ground/api",
+    "lint": "echo 'lint: add eslint config per workspace (scaffold)'"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

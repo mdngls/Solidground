@@ -66,7 +66,7 @@ describe("verifyJwt fails closed", () => {
 describe("protected routes fail closed", () => {
   const base: Config = {
     NODE_ENV: "test", API_PORT: 4000, API_HOST: "127.0.0.1",
-    CORS_ORIGINS: "http://localhost:5173", MARKET_CACHE_TTL_SECONDS: 30,
+    CORS_ORIGINS: "http://localhost:5173", LIVE_TRADING_ENABLED: false, LIVE_TRADING_CONFIRMATION: "", MARKET_CACHE_TTL_SECONDS: 30,
   };
   const apps: Array<Awaited<ReturnType<typeof buildApp>>> = [];
   afterAll(async () => { await Promise.all(apps.map((a) => a.close())); });

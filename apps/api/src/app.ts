@@ -31,11 +31,21 @@ export async function buildApp(config: Config = loadConfig()) {
     return reply.code(config.DATABASE_URL && !db ? 503 : 200).send({ ok: true, database: db ? "up" : "not-configured-or-down" });
   });
 
-  // Auth scaffold: bearer JWT required for user-scoped routes when JWT_SECRET is set.
+  // Auth scaffold: user-scoped routes fail closed. Without a configured
+  // JWT_SECRET they are unavailable (503), never open; with one, a valid
+  // bearer JWT is required (401 otherwise).
   app.addHook("preHandler", async (req, reply) => {
-    if (!req.url.startsWith("/api/me") || !config.JWT_SECRET) return;
-    const token = req.headers.authorization?.replace(/^Bearer /, "");
-    if (!token || !verifyJwt(token, config.JWT_SECRET)) return reply.code(401).send({ error: "unauthorized", message: "Valid bearer token required" });
+    const path = req.url.split("?")[0];
+    if (path !== "/api/me" && !path.startsWith("/api/me/")) return;
+    if (!config.JWT_SECRET) return reply.code(503).send({ error: "auth_not_configured", message: "Authentication is not configured" });
+    const match = /^Bearer ([^ ]+)$/.exec(req.headers.authorization ?? "");
+    if (!match || !verifyJwt(match[1], config.JWT_SECRET)) return reply.code(401).send({ error: "unauthorized", message: "Valid bearer token required" });
+  });
+
+  app.get("/api/me", async (req) => {
+    const token = /^Bearer ([^ ]+)$/.exec(req.headers.authorization ?? "")?.[1] ?? "";
+    const payload = config.JWT_SECRET ? verifyJwt(token, config.JWT_SECRET) : null;
+    return { authenticated: true, subject: typeof payload?.sub === "string" ? payload.sub : null };
   });
 
   app.get("/api/quotes", async (req) => {
@@ -76,7 +86,7 @@ export async function buildApp(config: Config = loadConfig()) {
   });
 
   app.post("/api/paper/orders", async (req, reply) => {
-    const order = z.object({ symbol: z.string(), side: z.enum(["buy", "sell"]), quantity: z.number().positive(), price: z.number().positive(), feeBps: z.number().optional(), slippageBps: z.number().optional() }).parse(req.body);
+    const order = z.object({ symbol: z.string().min(1), side: z.enum(["buy", "sell"]), quantity: z.number().finite().positive(), price: z.number().finite().positive(), feeBps: z.number().finite().min(0).max(1000).optional(), slippageBps: z.number().finite().min(0).max(1000).optional() }).parse(req.body);
     try { return { ...paper.execute(order), paperOnly: true }; }
     catch (e) { return reply.code(422).send({ error: "paper_order_rejected", message: e instanceof Error ? e.message : "rejected" }); }
   });

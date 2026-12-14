@@ -7,6 +7,10 @@ const schema = z.object({
   DATABASE_URL: z.string().optional(),
   REDIS_URL: z.string().optional(),
   JWT_SECRET: z.string().min(32).optional(),
+  LIVE_TRADING_ENABLED: z.enum(["true","false"]).default("false").transform(v=>v==="true"),
+  LIVE_TRADING_CONFIRMATION: z.string().default(""),
+  EXCHANGE_API_KEY: z.string().optional(),
+  EXCHANGE_API_SECRET: z.string().optional(),
   MARKET_CACHE_TTL_SECONDS: z.coerce.number().int().positive().default(30),
 });
 export type Config = z.infer<typeof schema>;

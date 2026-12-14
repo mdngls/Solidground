@@ -13,7 +13,7 @@ export function checkRisk(intent: OrderIntent, portfolio: PortfolioSnapshot, lim
   const notional = intent.quantity * intent.price;
   if (notional > limits.maxOrderNotional) throw new Error("Order exceeds max notional");
   if (ordersToday >= limits.maxOrdersPerDay) throw new Error("Daily order limit reached");
-  const held = portfolio.positions[intent.symbol] ?? 0;
+  const held = portfolio.positions[intent.symbol.trim().toUpperCase()] ?? 0;
   if (intent.side === "buy") {
     if (notional > portfolio.cash) throw new Error("Insufficient cash for order");
     if ((held + intent.quantity) * intent.price > limits.maxPositionNotional) throw new Error("Position exceeds max notional");

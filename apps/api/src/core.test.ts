@@ -70,3 +70,28 @@ describe("execution modes", () => {
     expect(signalToIntent({ symbol: "HBAR", score: -0.9, price: 1 }, 10)?.side).toBe("sell");
   });
 });
+
+describe("review regressions", () => {
+  it("symbol case cannot bypass position cap or hide a held position", () => {
+    const pf = { cash: 1e5, positions: { HBAR: 10_000 }, equity: 1e5 };
+    expect(() => checkRisk({ symbol: "hbar", side: "buy", quantity: 1000, price: 9 }, pf)).toThrow(/Position exceeds/);
+    expect(() => checkRisk({ symbol: "hbar", side: "sell", quantity: 10, price: 1 }, pf)).not.toThrow();
+  });
+  it("idempotency key reuse with a different order is rejected", () => {
+    const mgr = new OrderManager();
+    const pf = { cash: 1e5, positions: {}, equity: 1e5 };
+    mgr.submit(buy, "dup", pf);
+    expect(() => mgr.submit({ ...buy, symbol: "BTC" }, "dup", pf)).toThrow(/different order/);
+    expect(() => mgr.submit(buy, "dup", pf, "live")).toThrow(/different order/);
+    expect(mgr.submit({ ...buy, symbol: "hbar" }, "dup", pf).symbol).toBe("HBAR");
+  });
+  it("paper executor and markFilled each run once per order", () => {
+    const mgr = new OrderManager();
+    const order = mgr.submit(buy, "once", { cash: 1e5, positions: {}, equity: 1e5 });
+    const ex = new PaperExecutor();
+    ex.execute(order);
+    expect(() => ex.execute(order)).toThrow(/already executed/);
+    mgr.markFilled(order.id);
+    expect(() => mgr.markFilled(order.id)).toThrow(/not accepted/);
+  });
+});
